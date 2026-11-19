@@ -148,6 +148,67 @@ export default function ProfilePage() {
       >
         <IcLogOut /> Sign out
       </Button>
+
+      <DeleteAccount
+        onDeleted={async () => {
+          await logout().catch(() => undefined);
+          router.replace("/auth/login");
+        }}
+      />
     </div>
+  );
+}
+
+// Account deletion (Google Play / App Store requirement). The backend refuses while there
+// is money in the account or a payment is in progress, and says why.
+function DeleteAccount({ onDeleted }: { onDeleted: () => Promise<void> }) {
+  const [open, setOpen] = useState(false);
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  return (
+    <Card>
+      <div id="delete" className="flex flex-col gap-3">
+        <h2 className="font-semibold text-ink">Delete account</h2>
+        <p className="text-sm text-ink-soft">
+          This permanently deletes your name, email, phone number, password, PIN and saved bank recipients, and signs you out everywhere. Records of past
+          transactions and identity checks are kept because the law requires it. Send any money in your account to your bank first.
+        </p>
+        {!open ? (
+          <Button variant="secondary" className="self-start" onClick={() => setOpen(true)}>
+            Delete my account
+          </Button>
+        ) : (
+          <form
+            className="flex flex-col gap-3"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!window.confirm("Delete your Wymlink account? This can't be undone.")) return;
+              setBusy(true);
+              setError(null);
+              try {
+                await profile.deleteAccount(password);
+                await onDeleted();
+              } catch (err) {
+                setError(errorMessage(err));
+                setBusy(false);
+              }
+            }}
+          >
+            {error && <Alert tone="bad">{error}</Alert>}
+            <Field label="Your password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+            <div className="flex gap-3">
+              <Button type="submit" variant="danger" loading={busy} disabled={!password}>
+                Delete permanently
+              </Button>
+              <Button type="button" variant="secondary" onClick={() => setOpen(false)} disabled={busy}>
+                Cancel
+              </Button>
+            </div>
+          </form>
+        )}
+      </div>
+    </Card>
   );
 }

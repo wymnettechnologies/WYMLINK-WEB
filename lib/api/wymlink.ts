@@ -153,6 +153,8 @@ export const profile = {
   supportTickets: () => api<{ tickets: Array<{ id: string; subject: string; status: string; createdAt: string }> }>("/user/support-tickets"),
   createTicket: (subject: string, message: string) =>
     api<{ ticket: unknown }>("/user/support-tickets", { method: "POST", body: { subject, message } }),
+  // Permanent: wipes personal details and signs out everywhere (backend accountDeletion.service).
+  deleteAccount: (password: string) => api<{ deleted: true }>("/user/me/delete", { method: "POST", body: { password } }),
 };
 
 // ---------- Security: transaction PIN ----------
